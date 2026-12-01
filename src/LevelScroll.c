@@ -556,6 +556,15 @@ void DeformLayers(void)
 	ScrollHoriz();
 	ScrollVertical();
 	Editor_CameraEnd();
+	if (editing) { // (the cursor is in the middle of the picture: the scroll's own easing and its window around the player are not wanted here)
+		int16_t cam_x = scrpos_x.f.u, cam_y = scrpos_y.f.u;
+		if (Editor_CentreCamera(&cam_x, &cam_y, (int16_t)limit_left2, (int16_t)limit_right2, (int16_t)limit_top2, (int16_t)limit_btm2)) {
+			scrshift_x = (int16_t)((cam_x - scrpos_x.f.u) << 8);
+			scrshift_y = (int16_t)((cam_y - scrpos_y.f.u) << 8);
+			scrpos_x.f.u = cam_x;
+			scrpos_y.f.u = cam_y;
+		}
+	}
 	if (editing) { // (the level's own limits stay as they were: they come back with a playtest)
 		limit_left2 = kept[0];
 		limit_right2 = kept[1];

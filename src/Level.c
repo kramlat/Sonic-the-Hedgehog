@@ -810,7 +810,7 @@ void SignpostArtLoad(void) {
 static const SstObjectIndex sst_object_index = {sst_object_codes, 0x100};
 
 static SstLoadCamera SstCamera(void) {
-    SstLoadCamera c = {scrpos_x.f.u, scrpos_y.f.u, (int16_t)limit_top1 < 0, level_screen_y_wrap};
+    SstLoadCamera c = {Editor_Editing() && scrpos_x.f.u < 0 ? (int16_t)0 : scrpos_x.f.u, scrpos_y.f.u, (int16_t)limit_top1 < 0, level_screen_y_wrap};
     return c;
 }
 
