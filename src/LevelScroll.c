@@ -1,3 +1,4 @@
+#include "GameInterface.h"
 #include <string.h>
 #include "EditorLive.h"
 #include "LevelScroll.h"
@@ -552,6 +553,8 @@ void DeformLayers(void)
 		limit_top2 = size[3];
 		limit_btm2 = limit_btm1 = size[4];
 	}
+	bool editor_camera_jumped = false;
+	const int16_t camera_before_x = scrpos_x.f.u, camera_before_y = scrpos_y.f.u; // (where the camera was as the frame began)
 	Editor_CameraBegin();
 	ScrollHoriz();
 	ScrollVertical();
@@ -559,10 +562,17 @@ void DeformLayers(void)
 	if (editing) { // (the cursor is in the middle of the picture: the scroll's own easing and its window around the player are not wanted here)
 		int16_t cam_x = scrpos_x.f.u, cam_y = scrpos_y.f.u;
 		if (Editor_CentreCamera(&cam_x, &cam_y, (int16_t)limit_left2, (int16_t)limit_right2, (int16_t)limit_top2, (int16_t)limit_btm2)) {
-			scrshift_x = (int16_t)((cam_x - scrpos_x.f.u) << 8);
-			scrshift_y = (int16_t)((cam_y - scrpos_y.f.u) << 8);
+			// (the planes are drawn a column or a row at a time as the camera crosses them, from the move's size: a camera that jumps further than the scroll's own 16 pixels a frame has the planes drawn whole again, below, once the
+			// background has moved too; the move is kept to what the scroll's 8.8 shift holds)
+			const int dx = cam_x - camera_before_x, dy = cam_y - camera_before_y; // (the frame's whole move: the background follows it through the shift)
+			const int16_t scrolled_x = scrpos_x.f.u, scrolled_y = scrpos_y.f.u;
+			editor_camera_jumped = dx > 16 || dx < -16 || dy > 16 || dy < -16;
+			scrshift_x = (int16_t)((dx > 127 ? 127 : dx < -127 ? -127 : dx) * 256);
+			scrshift_y = (int16_t)((dy > 127 ? 127 : dy < -127 ? -127 : dy) * 256);
 			scrpos_x.f.u = cam_x;
 			scrpos_y.f.u = cam_y;
+			if (!editor_camera_jumped)
+				LevelPlane_CameraMoved(&fg_plane, scrolled_x, scrolled_y); // (the foreground's new columns and rows for what the override moved after the scroll's own move)
 		}
 	}
 	if (editing) { // (the level's own limits stay as they were: they come back with a playtest)
@@ -582,6 +592,8 @@ void DeformLayers(void)
 	//Run the zone's routines (the scrolling engine's frame)
 	RegisterZones();
 	ScrollEngine_Events(LEVEL_ZONE(level_id), LEVEL_ACT(level_id));
+	if (editor_camera_jumped)
+		Game_EditorRedraw(); // (both planes from the tables, at the camera and the background where they are now)
 }
 
 // The zones whose background plane is kept by the engine's band layers (ScrollBands) rather than by scroll flags. A layer is its bands' heights, and for each band which of the three
