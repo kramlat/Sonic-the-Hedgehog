@@ -1836,7 +1836,7 @@ static void DebugMode_ShowItem(Sst *self) {
 // again. debug_use doubles as a routine selector matching the
 // disassembly's DebugMode: 1 (set by that B-press check) means "just
 // entered, run one-time setup", 2 means "already active".
-// The editor's pad layout, as debug mode has it too: B places, X and Y change the item, the right stick its subtype, the left trigger flips it upside down and the right one turns it; A enters and leaves the mode
+// The editor's pad layout, as debug mode has it too: A places, X and Y change the item, the right stick its subtype, the left trigger flips it upside down and the right one turns it; B enters and leaves the mode
 static bool debug_xflip, debug_yflip;
 
 void Sonic_DebugMode(Sst *self) {
@@ -1930,7 +1930,7 @@ void Sonic_DebugMode(Sst *self) {
         if (debug_item >= count)
             debug_item = 0;
         DebugMode_ShowItem(self);
-    } else if (jpad1_press1 & (JPAD_B | JPAD_C)) {
+    } else if (jpad1_press1 & (JPAD_A | JPAD_C)) {
         // Spawn the currently-selected item at the debug object's position.
         const DebugListEntry *item = &list[debug_item];
         if (item->type != ObjId_Null) {
@@ -1953,8 +1953,8 @@ void Sonic_DebugMode(Sst *self) {
         if (jpad1_press_ext & JPAD_EXT_SUBTYPE_INC)
             DebugMode_StepSubtype(&list[debug_item], false);
         DebugMode_RefreshPreview(self, &list[debug_item]);
-    } else if (jpad1_press1 & JPAD_A) {
-        // Exit back to normal Sonic (A: the button that enters the mode leaves it).
+    } else if (jpad1_press1 & JPAD_B) {
+        // Exit back to normal Sonic (B: the button that enters the mode leaves it).
         debug_use = 0;
 
         // (free movement mode can be called during the hurt, dead and drowning states, and its exit resets them: he is himself again)
@@ -1994,7 +1994,7 @@ void Sonic_DebugMode(Sst *self) {
 
 // The hook that enters object placement mode: B while the debug cheat is on. Obj_Sonic runs it in his normal state and in the hurt and dead ones (HurtSonic and KillSonic put him there), so the mode can be reached after a hit or a death
 static bool Sonic_EnterDebugMode(void) {
-    if (!debug_cheat || !(jpad1_press1 & JPAD_A))
+    if (!debug_cheat || !(jpad1_press1 & JPAD_B))
         return false;
     debug_use = true;
     lock_ctrl = false;
