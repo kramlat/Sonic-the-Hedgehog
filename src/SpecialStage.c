@@ -370,7 +370,7 @@ static int FloorDiv(int a, int b) {
     return (a % b != 0 && (a < 0) != (b < 0)) ? q - 1 : q;
 }
 
-void SS_ShowLayout(uint8_t sprite_i) {
+void SS_ShowLayout(uint16_t sprite_i) {
     int sonic_screen_x, sonic_screen_y; // where Sonic is on the screen
     // Animate stage
     SS_AniWallsRings();
@@ -447,9 +447,11 @@ void SS_ShowLayout(uint8_t sprite_i) {
     sprite_count = sprite_i;
     if (sprite_i >= BUFFER_SPRITES) {
         sprite[-1].size_link &= 0xFF00; // Clear link byte
+        sprite[-1].link = 0;
     } else {
         sprite->y = 0;
         sprite->size_link = 0;
+        sprite->link = 0;
     }
 }
 

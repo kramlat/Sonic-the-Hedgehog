@@ -22,7 +22,7 @@ extern uint8_t emerald_list[8];
 extern uint8_t ss_layout[SS_DIM * SS_DIM];
 
 //Special Stage functions
-void SS_ShowLayout(uint8_t sprite_i);
+void SS_ShowLayout(uint16_t sprite_i);
 void SS_Load(void);
 
 // Special stage block IDs (the bytes of the stage layout), from "Special Stage Mappings & VRAM Pointers.asm".

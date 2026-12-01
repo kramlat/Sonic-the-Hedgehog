@@ -201,7 +201,7 @@ static void SS_RunStage(void) {
 		//Run and draw stage
 		ExecuteObjects();
 		
-		uint8_t sprite_i;
+		uint16_t sprite_i;
 		BuildSprites(&sprite_i);
 		SS_ShowLayout(sprite_i);
 		SS_BGAnimate();
@@ -240,7 +240,7 @@ static void SS_RunStage(void) {
 		jpad1_hold2  = jpad1_hold1;
 		jpad1_press2 = jpad1_press1;
 		ExecuteObjects();
-		uint8_t sprite_i;
+		uint16_t sprite_i;
 		BuildSprites(&sprite_i);
 		SS_ShowLayout(sprite_i);
 		SS_BGAnimate();

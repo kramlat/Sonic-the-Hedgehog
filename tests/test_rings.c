@@ -47,7 +47,7 @@ static void Reset(void) {
 // How many sprites Rings_Render puts for the view, into screen1p.sprite_table
 static int Render(void) {
     sprite_t *sprite = screen1p.sprite_table;
-    uint8_t sprite_i = 0;
+    uint16_t sprite_i = 0;
     Rings_Render(&sprite, &sprite_i, &view, 0x80, 320);
     return sprite_i;
 }
@@ -175,7 +175,7 @@ static void Rings_ASecondViewHasItsOwnRings(void) {
     cam2_x = 0x7F0; // the far ring
     cam2_y = 0;
     sprite_t *sprite = screen1p.sprite_table;
-    uint8_t sprite_i = 0;
+    uint16_t sprite_i = 0;
     Rings_Render(&sprite, &sprite_i, &view2, 0x80, 320);
     CHECK_EQ(sprite_i, 1);
     CHECK_EQ(screen1p.sprite_table[0].x, 0x800 - 0x7F0 + 0x80 - 8);
