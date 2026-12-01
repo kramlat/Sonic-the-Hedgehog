@@ -1871,8 +1871,22 @@ void Sonic_DebugMode(Sst *self) {
     // Free movement (matches Debug_Move): held D-Pad accelerates from
     // DEBUG_START_SPEED up to a max of 0xFF over time, released D-Pad
     // resets back to the slow initial speed next time it's held again.
-    uint8_t held_dir = jpad1_hold1 & (JPAD_UP | JPAD_DOWN | JPAD_LEFT | JPAD_RIGHT);
-    if (!(jpad1_press1 & (JPAD_UP | JPAD_DOWN | JPAD_LEFT | JPAD_RIGHT))) {
+    // The left stick (or Shift and the arrows) moves coarsely, as below; the D-pad moves a pixel for each press, with no repeat
+    const uint8_t dirs = JPAD_UP | JPAD_DOWN | JPAD_LEFT | JPAD_RIGHT;
+    const uint8_t stick_dir = Joypad_GetStickState1() & dirs, dpad_dir = jpad1_hold1 & dirs & (uint8_t)~stick_dir;
+    static uint8_t dpad_before;
+    const uint8_t dpad_pressed = (uint8_t)(dpad_dir & ~dpad_before);
+    dpad_before = dpad_dir;
+    if (dpad_pressed & JPAD_UP)
+        self->y_pos.f.u--;
+    if (dpad_pressed & JPAD_DOWN)
+        self->y_pos.f.u++;
+    if (dpad_pressed & JPAD_LEFT)
+        self->x_pos.f.u--;
+    if (dpad_pressed & JPAD_RIGHT)
+        self->x_pos.f.u++;
+    uint8_t held_dir = stick_dir;
+    {
         if (held_dir) {
             if (--debug_speed_timer == 0) {
                 debug_speed_timer = 1; // keeps retriggering every frame once ramped
@@ -1887,13 +1901,13 @@ void Sonic_DebugMode(Sst *self) {
 
     if (held_dir) {
         int32_t speed = ((int32_t)(debug_speed + 1)) << (16 - 4); // /16, matches the real >>4 subpixel scale-down
-        if (jpad1_hold1 & JPAD_UP)
+        if (held_dir & JPAD_UP)
             self->y_pos.v -= speed;
-        if (jpad1_hold1 & JPAD_DOWN)
+        if (held_dir & JPAD_DOWN)
             self->y_pos.v += speed;
-        if (jpad1_hold1 & JPAD_LEFT)
+        if (held_dir & JPAD_LEFT)
             self->x_pos.v -= speed;
-        if (jpad1_hold1 & JPAD_RIGHT)
+        if (held_dir & JPAD_RIGHT)
             self->x_pos.v += speed;
     }
 
