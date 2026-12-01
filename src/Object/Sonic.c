@@ -1836,6 +1836,9 @@ static void DebugMode_ShowItem(Sst *self) {
 // again. debug_use doubles as a routine selector matching the
 // disassembly's DebugMode: 1 (set by that B-press check) means "just
 // entered, run one-time setup", 2 means "already active".
+// The editor's pad layout, as debug mode has it too: the pad's B places, X and Y change the item, the right stick its subtype, the left trigger flips it upside down and the right one turns it; the pad's A enters and leaves the mode
+static bool debug_xflip, debug_yflip;
+
 void Sonic_DebugMode(Sst *self) {
     Scratch_Sonic *scratch = (Scratch_Sonic *)self->own.u8;
     if (debug_use == 1) {
@@ -1861,6 +1864,7 @@ void Sonic_DebugMode(Sst *self) {
 
         debug_speed_timer = DEBUG_MOVE_DELAY;
         debug_speed = DEBUG_START_SPEED;
+        debug_xflip = debug_yflip = false;
         debug_use = 2;
     }
 
@@ -1900,6 +1904,12 @@ void Sonic_DebugMode(Sst *self) {
     // "bsr Debug_Control / jmp DisplaySprite" shape: real hardware displays
     // the debug object every single frame it runs, regardless of which of
     // these branches fired that frame.
+    if (jpad1_press_ext & JPAD_EXT_VFLIP)
+        debug_yflip = !debug_yflip;
+    if (jpad1_press_ext & JPAD_EXT_HFLIP)
+        debug_xflip = !debug_xflip;
+    self->render_flags = (uint8_t)((self->render_flags & ~(SST_RENDER_X_FLIP | SST_RENDER_Y_FLIP)) | (debug_xflip ? SST_RENDER_X_FLIP : 0) | (debug_yflip ? SST_RENDER_Y_FLIP : 0)); // (the item shows as it will be placed)
+
     int count;
     const DebugListEntry *list = DebugList_Get(&count);
 
@@ -1927,6 +1937,11 @@ void Sonic_DebugMode(Sst *self) {
             Sst *made = sst_object_codes[item->type] != NULL ? Sst_Spawn(item->type, self->x_pos.f.u, self->y_pos.f.u) : NULL;
             if (made != NULL)
                 made->subtype = debug_subtype; // read by each object's own Init routine
+            if (made != NULL) {
+                const uint8_t flips = (uint8_t)((debug_xflip ? 1 : 0) | (debug_yflip ? 2 : 0));
+                made->render_flags = (uint8_t)((made->render_flags & ~3) | flips);
+                made->status = (uint8_t)((made->status & ~3) | flips);
+            }
         }
     } else if (jpad1_press_ext & (JPAD_EXT_SUBTYPE_DEC | JPAD_EXT_SUBTYPE_INC)) {
         // Adjust the selected item's subtype before spawning -- not a real
@@ -1939,7 +1954,7 @@ void Sonic_DebugMode(Sst *self) {
             DebugMode_StepSubtype(&list[debug_item], false);
         DebugMode_RefreshPreview(self, &list[debug_item]);
     } else if (jpad1_press1 & JPAD_B) {
-        // Exit back to normal Sonic.
+        // Exit back to normal Sonic (the pad's A: the button that enters the mode leaves it).
         debug_use = 0;
 
         // (free movement mode can be called during the hurt, dead and drowning states, and its exit resets them: he is himself again)
@@ -1971,7 +1986,7 @@ void Sonic_DebugMode(Sst *self) {
         self->mapping_frame = 0;
         self->anim = (gamemode == GameMode_Special) ? SonAnimId_Roll : SonAnimId_Walk;
         self->width_pixels = 24;
-        self->render_flags |= SST_RENDER_LEVEL;
+        self->render_flags = (uint8_t)((self->render_flags & ~(SST_RENDER_X_FLIP | SST_RENDER_Y_FLIP)) | SST_RENDER_LEVEL);
     }
 
     Sst_Draw(self);
@@ -1989,6 +2004,7 @@ static bool Sonic_EnterDebugMode(void) {
 // Sonic object
 void Obj_Sonic(Sst *self) {
     Scratch_Sonic *scratch = (Scratch_Sonic *)self->own.u8;
+    joypad_placement_mode = debug_use != 0; // (the pad's X and Y choose items while the debug placement is on, and jump otherwise: Backend/Joypad.h)
 
     // Run debug mode code while in debug mode
     if (debug_use) {
