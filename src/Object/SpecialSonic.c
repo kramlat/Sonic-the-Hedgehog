@@ -369,8 +369,8 @@ static void SS_Control(Sst *self) {
     Own_SpecialSonic *s = SC(self);
     s->touched_id = 0;
 
-    // B enters debug mode when the cheat is active
-    if (debug_mode && (jpad1_press1 & JPAD_B)) {
+    // A enters debug mode when the cheat is active
+    if (debug_mode && (jpad1_press1 & JPAD_A)) {
         debug_use = 1;
         return;
     }

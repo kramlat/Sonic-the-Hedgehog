@@ -320,7 +320,7 @@ static void SSLoad_AdvancesEveryAttemptAndSkipsCollectedEmeralds(void) {
 static void SSonic_DebugModeEntersPlacesAndExits(void) {
     Reset();
     debug_mode = true;
-    jpad1_press1 = JPAD_B;
+    jpad1_press1 = JPAD_A;
     Obj_SpecialSonic(player);
     jpad1_press1 = 0;
     CHECK_EQ(debug_use, 1);
@@ -336,7 +336,7 @@ static void SSonic_DebugModeEntersPlacesAndExits(void) {
 
     jpad1_press1 = JPAD_C; // place the selected ring
     Obj_SpecialSonic(player);
-    jpad1_press1 = JPAD_B; // leave
+    jpad1_press1 = JPAD_A; // leave
     Obj_SpecialSonic(player);
     jpad1_press1 = 0;
     CHECK_EQ(debug_use, 0);

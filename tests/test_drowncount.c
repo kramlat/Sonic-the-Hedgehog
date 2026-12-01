@@ -67,7 +67,7 @@ static void DebugCheat_DiesButBEntersPlacementModeAndResetsOnExit(void) {
     shield = 0;
     CHECK_EQ(HurtSonicFrom(player, 0x1300, false), -1);
     CHECK_EQ(player->routine, 6);
-    jpad1_press1 = JPAD_B;
+    jpad1_press1 = JPAD_A;
     Obj_Sonic(player);
     CHECK(debug_use != 0);
     jpad1_press1 = 0;
