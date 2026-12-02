@@ -18,3 +18,6 @@ extern bool hud_visible; // a level or the ending is on: HUD_Draw draws the HUD
 void HUD_Draw(void);     // queues the HUD's sprites (it is not an object: no slot, no id)
 
 #endif //_OBJECT_HUD_H
+
+// The voice chat's microphone icon at a place (a sprite's coordinates: the screen's plus $80); the level's HUD and the versus menus' screens draw it
+void HUD_DrawTalk(int16_t x, int16_t y);

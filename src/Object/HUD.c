@@ -6,6 +6,8 @@
 #include "Constants.h"
 #include "EditorLive.h"
 #include "Level.h"
+#include "Backend/VDP.h"
+#include "Backend/Voice.h"
 
 // The HUD is not an object: it needs no slot and no place in the id table, the level's frame just draws it (HUD_Draw, called by GM_Level and GM_Ending). Its two sprites are
 // plain Sst structures the draw queue points at.
@@ -34,6 +36,78 @@ static Sst hud_sprite, hud_second_sprite, hud_lives_sprite, hud_lives_tails_icon
 
 static bool HUD_IsWide(void) { return SCREEN_WIDTH > 320; }
 
+
+// The voice chat's microphone (Backend/Voice.h): 16 by 16 pixels, drawn beside the lives counter while this player's microphone is open (so he knows the other can hear him) and at the top centre while the other player is
+// heard. The picture is a sketch of the fill ('6', the digits' light colour); its outline ('1', their dark one) is drawn round it, and it is written to the tiles at HUD_TALK_TILE when it is shown
+#define HUD_TALK_TILE 0x7F0 // (after the lives digits of Miles' name; four tiles)
+static const char *const talk_sketch[16] = {
+    "................",
+    "................",
+    "....666.........",
+    "...66666.....6..",
+    "...66666...6.6..",
+    "...66666...6.6..",
+    ".6.66666.6.6.6..",
+    ".6.66666.6...6..",
+    ".6.......6......",
+    ".66.....66......",
+    "..6666666.......",
+    "....666.........",
+    "....666.........",
+    "..6666666.......",
+    "................",
+    "................",
+};
+static const uint8_t talk_mappings[] = { 0x00, 0x02, 0x00, 0x01, 0x00, 0x05, 0x80 | (HUD_TALK_TILE >> 8), HUD_TALK_TILE & 0xFF, 0x00, 0x00 }; // (an offset table, a frame of one piece: 2 by 2 tiles, priority, palette line 0)
+static Sst hud_talk_sprite;
+
+static void HUD_UploadTalkArt(void) {
+    uint8_t tiles[4][32];
+    for (int t = 0; t < 4; t++) {
+        const int x0 = (t >> 1) * 8, y0 = (t & 1) * 8; // (a sprite's tiles go down its columns)
+        for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 8; x += 2) {
+                uint8_t pair = 0;
+                for (int k = 0; k < 2; k++) {
+                    const int px = x0 + x + k, py = y0 + y;
+                    uint8_t colour = 0;
+                    if (talk_sketch[py][px] == '6') {
+                        colour = 6;
+                    } else {
+                        for (int dy = -1; dy <= 1 && !colour; dy++)
+                            for (int dx = -1; dx <= 1; dx++) {
+                                const int nx = px + dx, ny = py + dy;
+                                if (nx >= 0 && nx < 16 && ny >= 0 && ny < 16 && talk_sketch[ny][nx] == '6') {
+                                    colour = 1;
+                                    break;
+                                }
+                            }
+                    }
+                    pair = (uint8_t)((pair << 4) | colour);
+                }
+                tiles[t][y * 4 + x / 2] = pair;
+            }
+    }
+    VDP_SeekVRAM((size_t)HUD_TALK_TILE * 32);
+    VDP_WriteVRAM(&tiles[0][0], sizeof(tiles));
+}
+
+// The microphone at a place (a sprite's coordinates: the screen's plus $80)
+void HUD_DrawTalk(int16_t x, int16_t y) {
+    Sst *self = &hud_talk_sprite;
+    self->mappings = talk_mappings;
+    self->art_tile = 0;
+    self->render_flags = 0;
+    self->priority = 0 * 0x80;
+    self->mapping_frame = 0;
+    self->bank = NULL;
+    self->hidden_in_view = 0;
+    self->x_pos.f.u = x;
+    self->y_pos.f.u = y;
+    HUD_UploadTalkArt();
+    Sst_Draw(self);
+}
+
 void HUD_Draw(void) {
     if (!hud_visible || hud_hold_back || (editor_present && !editor_playtest))
         return; // (the level editor draws its own)
@@ -55,6 +129,11 @@ void HUD_Draw(void) {
         if (level_time.min == 9)
             frame += 2; // Flash TIME
     }
+    // the voice chat: the microphone left of the lives counter while this player is heard, at the top centre while the other is
+    if (Voice_Talking())
+        HUD_DrawTalk((int16_t)((HUD_IsWide() && !hud_lives_lower_left ? 0x80 + SCREEN_WIDTH - 0x40 : 0x90) - 16), (int16_t)(HUD_IsWide() && !hud_lives_lower_left ? 0x88 : 0x148 + SCREEN_TALLADD2));
+    else if (Voice_Hearing())
+        HUD_DrawTalk((int16_t)(0x80 + SCREEN_WIDTH / 2 - 8), 0x88);
     const bool lives_apart = HUD_IsWide() || hud_lives_lower_left || hud_player_two; // (a split screen draws its lives counters as sprites of their own)
     self->mapping_frame = frame + (lives_apart ? HUD_WIDE_FRAMES : 0);
     self->bank = NULL;
