@@ -74,17 +74,21 @@ uint8_t jpad1_hold_ext, jpad1_press_ext; // Extended (non-Genesis) bindings -- s
 uint32_t vbla_count;
 
 
+bool (*joypad_net_hook)(uint8_t *pad1, uint8_t *pad2);
+
 // General game functions
 void ReadJoypads(void) {
     uint8_t state;
+    uint8_t net1 = 0, net2 = 0;
+    const bool net = joypad_net_hook != NULL && joypad_net_hook(&net1, &net2);
 
     // Read joypad 1
-    state = cli_ai_control_hook ? cli_ai_control_hook() : Joypad_GetState1();
+    state = net ? net1 : cli_ai_control_hook ? cli_ai_control_hook() : Joypad_GetState1();
     jpad1_press1 = state & ~jpad1_hold1;
     jpad1_hold1 = state;
 
     // Read joypad 2
-    state = Joypad_GetState2();
+    state = net ? net2 : Joypad_GetState2();
     jpad2_press = state & ~jpad2_hold;
     jpad2_press_raw = jpad2_press;
     jpad2_hold = state;

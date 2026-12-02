@@ -116,6 +116,8 @@ extern const uint8_t Art_Text[];
 
 //General game functions
 void ReadJoypads(void);
+// If non-NULL and it returns true, ReadJoypads() takes pad 1 and pad 2 from it instead of the local pads (the network play's lockstep: Sonic 2's VersusNet.c)
+extern bool (*joypad_net_hook)(uint8_t *pad1, uint8_t *pad2);
 
 //Entry point
 void EntryPoint(void);
