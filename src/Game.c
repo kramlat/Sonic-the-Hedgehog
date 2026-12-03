@@ -75,6 +75,7 @@ uint32_t vbla_count;
 
 
 bool (*joypad_net_hook)(uint8_t *pad1, uint8_t *pad2);
+bool title_scroll_free; // a screen run from the title (the options) that scrolls its foreground itself
 
 // General game functions
 void ReadJoypads(void) {
@@ -284,7 +285,7 @@ void VBlank(void) {
         // Set VDP state
         // The title screen's foreground is a fixed picture: its scroll value is the (clamped) camera's, which only happens to be a
         // multiple of the plane's height while the plane is 32 rows.
-        screen1p.vsram = (vsram_t){ routine == 0x04 && (gamemode & 0x7F) == GameMode_Title ? 0 : vid_scrpos_y_dup, vid_bg_scrpos_y_dup };
+        screen1p.vsram = (vsram_t){ routine == 0x04 && (gamemode & 0x7F) == GameMode_Title && !title_scroll_free ? 0 : vid_scrpos_y_dup, vid_bg_scrpos_y_dup };
 
         // Set screen state
         vbla_routine = 0x00;
